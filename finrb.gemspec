@@ -40,7 +40,8 @@ SPEC =
     s.add_development_dependency('rubocop-rake')
     s.add_development_dependency('rubocop-rspec')
     s.add_development_dependency('semver')
-    s.add_development_dependency('simplecov')
+    # simplecov 1.4+ requires Ruby >= 3.4; unpin when dropping Ruby 3.3 (EOL 2027-03-31).
+    s.add_development_dependency('simplecov', '~> 1.3.3')
 
     s.files = Dir['CHANGELOG.md', 'CONTRIBUTING.md', 'COPYING*', 'NOTICE.md', 'README.md', 'SECURITY.md', 'lib/**/*', 'sig/**/*'].sort
     s.require_paths = ['lib']

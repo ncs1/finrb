@@ -219,6 +219,45 @@ module Finrb
       Cashflow.xirr(transactions, guess)
     end
 
+    # @return [Integer] number of payments in the amortization schedule
+    # @example In most cases, the duration is equal to the total duration of all rates
+    #   rate = Rate.new(0.0375, :apr, :duration => (30 * 12))
+    #   amt = Finrb::Amortization.new(300000, rate)
+    #   amt.duration #=> 360
+    # @example Extra payments may reduce the duration
+    #   rate = Rate.new(0.0375, :apr, :duration => (30 * 12))
+    #   amt = Finrb::Amortization.new(300000, rate){ |payment| payment.amount-100}
+    #   amt.duration #=> 319
+    def duration
+      payments.length
+    end
+
+    def inspect
+      "Amortization.new(#{@principal})"
+    end
+
+    # @return [Array] the amount of interest charged in each period
+    # @example find the total cost of interest for a loan
+    #   rate = Rate.new(0.0375, :apr, :duration => (30 * 12))
+    #   amt = Finrb::Amortization.new(300000, rate)
+    #   amt.interest.sum #=> Flt::DecNum('200163.94')
+    # @example find the total interest charges in the first six months
+    #   rate = Rate.new(0.0375, :apr, :duration => (30 * 12))
+    #   amt = Finrb::Amortization.new(300000, rate)
+    #   amt.interest[0,6].sum #=> Flt::DecNum('5603.74')
+    def interest
+      @transactions.filter_map { |trans| trans.amount if trans.interest? }
+    end
+
+    # @return [Array] the amount of the payment in each period
+    # @example find the total payments for a loan
+    #   rate = Rate.new(0.0375, :apr, :duration => (30 * 12))
+    #   amt = Finrb::Amortization.new(300000, rate)
+    #   amt.payments.sum #=> Flt::DecNum('-500163.94')
+    def payments
+      @transactions.filter_map { |trans| trans.amount if trans.payment? }
+    end
+
     # amortize the balance of loan with the given interest rate
     # @return none
     # @param [Rate] rate the interest rate to use in the amortization
@@ -283,45 +322,6 @@ module Finrb
     end
 
     private :amortize, :compute
-
-    # @return [Integer] number of payments in the amortization schedule
-    # @example In most cases, the duration is equal to the total duration of all rates
-    #   rate = Rate.new(0.0375, :apr, :duration => (30 * 12))
-    #   amt = Finrb::Amortization.new(300000, rate)
-    #   amt.duration #=> 360
-    # @example Extra payments may reduce the duration
-    #   rate = Rate.new(0.0375, :apr, :duration => (30 * 12))
-    #   amt = Finrb::Amortization.new(300000, rate){ |payment| payment.amount-100}
-    #   amt.duration #=> 319
-    def duration
-      payments.length
-    end
-
-    def inspect
-      "Amortization.new(#{@principal})"
-    end
-
-    # @return [Array] the amount of interest charged in each period
-    # @example find the total cost of interest for a loan
-    #   rate = Rate.new(0.0375, :apr, :duration => (30 * 12))
-    #   amt = Finrb::Amortization.new(300000, rate)
-    #   amt.interest.sum #=> Flt::DecNum('200163.94')
-    # @example find the total interest charges in the first six months
-    #   rate = Rate.new(0.0375, :apr, :duration => (30 * 12))
-    #   amt = Finrb::Amortization.new(300000, rate)
-    #   amt.interest[0,6].sum #=> Flt::DecNum('5603.74')
-    def interest
-      @transactions.filter_map { |trans| trans.amount if trans.interest? }
-    end
-
-    # @return [Array] the amount of the payment in each period
-    # @example find the total payments for a loan
-    #   rate = Rate.new(0.0375, :apr, :duration => (30 * 12))
-    #   amt = Finrb::Amortization.new(300000, rate)
-    #   amt.payments.sum #=> Flt::DecNum('-500163.94')
-    def payments
-      @transactions.filter_map { |trans| trans.amount if trans.payment? }
-    end
 
     private
 

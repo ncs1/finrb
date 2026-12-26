@@ -13,14 +13,6 @@ module Finrb
     TYPES = { apr: 'nominal', apy: 'effective', effective: 'effective', nominal: 'nominal' }.freeze
     public_constant :TYPES
 
-    def self.compounding_periods(value)
-      infinite = value.infinite? if value.respond_to?(:infinite?)
-      return Flt::DecNum.infinity if [true, 1].include?(infinite)
-
-      Validation.positive_decimal(value, name: 'compounding periods', message: 'compounding periods must be positive.')
-    end
-    private_class_method :compounding_periods
-
     # convert a nominal interest rate to an effective interest rate
     # @return [Flt::DecNum] the effective interest rate
     # @param [Numeric] rate the nominal interest rate
@@ -88,13 +80,6 @@ module Finrb
       end
     end
 
-    # @return [Integer] the duration for which the rate is valid, in months
-    attr_reader :duration
-    # @return [Flt::DecNum] the effective interest rate
-    attr_reader :effective
-    # @return [Flt::DecNum] the nominal interest rate
-    attr_reader :nominal
-
     # compare two Rates, using the effective rate
     # @return [Numeric] one of -1, 0, +1
     # @param [Rate] other the comparison Rate
@@ -118,6 +103,39 @@ module Finrb
       effective
     end
 
+    def duration=(value)
+      @duration = Validation.positive_integer(value, name: 'duration in months')
+    end
+
+    def inspect
+      "Rate.new(#{apr.round(6)}, :apr)"
+    end
+
+    # @return [Flt::DecNum] the equivalent monthly effective interest rate
+    # @example
+    #   rate = Rate.new(0.15, :nominal)
+    #   rate.apr.round(6) #=> Flt::DecNum('0.15')
+    #   rate.apy.round(6) #=> Flt::DecNum('0.160755')
+    #   rate.monthly.round(6) #=> Flt::DecNum('0.0125')
+    def monthly
+      @monthly ||= Precision.rate(Rate.to_nominal(effective, 12) / 12)
+    end
+
+    def self.compounding_periods(value)
+      infinite = value.infinite? if value.respond_to?(:infinite?)
+      return Flt::DecNum.infinity if [true, 1].include?(infinite)
+
+      Validation.positive_decimal(value, name: 'compounding periods', message: 'compounding periods must be positive.')
+    end
+    private_class_method :compounding_periods
+
+    # @return [Integer] the duration for which the rate is valid, in months
+    attr_reader :duration
+    # @return [Flt::DecNum] the effective interest rate
+    attr_reader :effective
+    # @return [Flt::DecNum] the nominal interest rate
+    attr_reader :nominal
+
     # a convenience method which sets the value of @periods
     # @return none
     # @param [Symbol, Numeric] input the compounding frequency
@@ -136,10 +154,6 @@ module Finrb
         end
     end
 
-    def duration=(value)
-      @duration = Validation.positive_integer(value, name: 'duration in months')
-    end
-
     # set the effective interest rate
     # @return none
     # @param [Flt::DecNum] rate the effective interest rate
@@ -148,20 +162,6 @@ module Finrb
 
       @effective = rate
       @nominal = Rate.to_nominal(rate, @periods)
-    end
-
-    def inspect
-      "Rate.new(#{apr.round(6)}, :apr)"
-    end
-
-    # @return [Flt::DecNum] the equivalent monthly effective interest rate
-    # @example
-    #   rate = Rate.new(0.15, :nominal)
-    #   rate.apr.round(6) #=> Flt::DecNum('0.15')
-    #   rate.apy.round(6) #=> Flt::DecNum('0.160755')
-    #   rate.monthly.round(6) #=> Flt::DecNum('0.0125')
-    def monthly
-      @monthly ||= Precision.rate(Rate.to_nominal(effective, 12) / 12)
     end
 
     # set the nominal interest rate

@@ -122,16 +122,22 @@ namespace :docker do
   desc 'Build docker instance'
   task :build do
     ruby_version = ENV.fetch('RUBY_VER', '4.0')
+    image_prefix = ENV.fetch('RUBY_IMAGE_PREFIX', '')
+    build_args = ['--build-arg', "RUBY_VER=#{ruby_version}"]
+    build_args.push('--build-arg', "RUBY_IMAGE_PREFIX=#{image_prefix}") unless image_prefix.empty?
     Dir.chdir(__dir__) do
-      sh('docker', 'build', '--build-arg', "RUBY_VER=#{ruby_version}", '--target', 'development', '--tag', "finrb:ruby-#{ruby_version}", '--file', 'Dockerfile', '.')
+      sh('docker', 'build', *build_args, '--target', 'development', '--tag', "finrb:ruby-#{ruby_version}", '--file', 'Dockerfile', '.')
     end
   end
 
   desc 'Run test docker build'
   task :test do
     ruby_version = ENV.fetch('RUBY_VER', '4.0')
+    image_prefix = ENV.fetch('RUBY_IMAGE_PREFIX', '')
+    build_args = ['--build-arg', "RUBY_VER=#{ruby_version}"]
+    build_args.push('--build-arg', "RUBY_IMAGE_PREFIX=#{image_prefix}") unless image_prefix.empty?
     Dir.chdir(__dir__) do
-      sh('docker', 'build', '--build-arg', "RUBY_VER=#{ruby_version}", '--target', 'testing', '--tag', "finrb:ruby-#{ruby_version}-testing", '--file', 'Dockerfile', '.')
+      sh('docker', 'build', *build_args, '--target', 'testing', '--tag', "finrb:ruby-#{ruby_version}-testing", '--file', 'Dockerfile', '.')
     end
   end
 

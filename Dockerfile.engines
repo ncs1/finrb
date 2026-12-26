@@ -15,7 +15,7 @@ RUN gem install bundler
 COPY *.gemspec ./
 COPY gemfiles/engines.gemfile ./gemfiles/engines.gemfile
 COPY lib/finrb/version.rb ./lib/finrb/version.rb
-RUN bundle install --jobs 1
+RUN bundle install --jobs 1 --retry 3
 
 COPY . .
 

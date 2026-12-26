@@ -1,6 +1,7 @@
 ARG RUBY_VER=4.0
+ARG RUBY_IMAGE_PREFIX=""
 
-FROM ruby:${RUBY_VER} AS development
+FROM ${RUBY_IMAGE_PREFIX}ruby:${RUBY_VER} AS development
 
 LABEL maintainer="nadircs11@gmail.co.il"
 
@@ -15,6 +16,7 @@ RUN apt update -yqq && \
 
 RUN gem install bundler
 RUN bundle config --global jobs 16
+RUN bundle config --global retry 3
 
 RUN mkdir -pv /app
 WORKDIR /app

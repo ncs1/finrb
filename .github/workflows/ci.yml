@@ -43,8 +43,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby_version: ["3.3", "3.4", "4.0"]
+        ruby_version: ["3.3", "3.4", "4.0", "4.1"]
         target: [x86_64, arm64, docker]
+        # Official ruby:4.1 is not yet published on Docker Hub / ECR Public (only 4.1-rc / 4.1.0-preview2).
+        exclude:
+          - ruby_version: "4.1"
+            target: docker
         include:
           - target: x86_64
             runner: ubuntu-latest
@@ -72,6 +76,7 @@ jobs:
         if: matrix.target == 'docker'
         env:
           RUBY_VER: ${{ matrix.ruby_version }}
+          RUBY_IMAGE_PREFIX: public.ecr.aws/docker/library/
         run: bundle exec rake docker:test
 
   alternative_rubies:
@@ -114,6 +119,8 @@ jobs:
           ruby-version: "4.0"
           bundler-cache: true
       - name: Build and test ${{ matrix.engine }} image
+        env:
+          JRUBY_IMAGE: public.ecr.aws/docker/library/jruby:10-jdk21
         run: bundle exec rake docker:${{ matrix.engine }}:test
 
   package:

@@ -72,11 +72,29 @@ jobs:
       - name: Run native quality checks
         if: matrix.target != 'docker'
         run: bundle exec rake quality
+      - name: Pull base Docker image
+        if: matrix.target == 'docker'
+        env:
+          RUBY_VER: ${{ matrix.ruby_version }}
+        run: |
+          for prefix in "public.ecr.aws/docker/library/" ""; do
+            image="${prefix}ruby:${RUBY_VER}"
+            for attempt in 1 2 3; do
+              if docker pull "$image"; then
+                echo "RUBY_IMAGE_PREFIX=${prefix}" >> "$GITHUB_ENV"
+                exit 0
+              fi
+              echo "Pull of ${image} failed (attempt ${attempt}/3)" >&2
+              if [ "$attempt" -lt 3 ]; then
+                sleep $((attempt * 10))
+              fi
+            done
+          done
+          exit 1
       - name: Build and test Docker image
         if: matrix.target == 'docker'
         env:
           RUBY_VER: ${{ matrix.ruby_version }}
-          RUBY_IMAGE_PREFIX: public.ecr.aws/docker/library/
         run: bundle exec rake docker:test
 
   alternative_rubies:
@@ -118,9 +136,31 @@ jobs:
         with:
           ruby-version: "4.0"
           bundler-cache: true
-      - name: Build and test ${{ matrix.engine }} image
+      - name: Pull base Docker image
         env:
-          JRUBY_IMAGE: public.ecr.aws/docker/library/jruby:10-jdk21
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          if [ "$ENGINE" = "jruby" ]; then
+            candidates=("public.ecr.aws/docker/library/jruby:10-jdk21" "jruby:10-jdk21")
+            env_var="JRUBY_IMAGE"
+          else
+            candidates=("ghcr.io/graalvm/truffleruby-community:latest")
+            env_var="TRUFFLERUBY_IMAGE"
+          fi
+          for image in "${candidates[@]}"; do
+            for attempt in 1 2 3; do
+              if docker pull "$image"; then
+                echo "${env_var}=${image}" >> "$GITHUB_ENV"
+                exit 0
+              fi
+              echo "Pull of ${image} failed (attempt ${attempt}/3)" >&2
+              if [ "$attempt" -lt 3 ]; then
+                sleep $((attempt * 10))
+              fi
+            done
+          done
+          exit 1
+      - name: Build and test ${{ matrix.engine }} image
         run: bundle exec rake docker:${{ matrix.engine }}:test
 
   package:
